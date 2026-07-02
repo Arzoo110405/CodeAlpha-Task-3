@@ -1,0 +1,291 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.db { padding: 1rem 0; }
+.db-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 8px; }
+.db-title { font-size: 18px; font-weight: 500; color: var(--color-text-primary); }
+.db-sub { font-size: 13px; color: var(--color-text-secondary); margin-top: 2px; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.filters select { font-size: 13px; padding: 5px 10px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); cursor: pointer; }
+.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 1.25rem; }
+.kpi { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 12px 14px; }
+.kpi-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px; }
+.kpi-val { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+.kpi-sub { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+.charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.charts-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.chart-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 14px; }
+.chart-title { font-size: 13px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 10px; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; font-size: 11px; color: var(--color-text-secondary); }
+.legend span { display: flex; align-items: center; gap: 4px; }
+.leg-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+.table-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 14px; margin-bottom: 12px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th { font-weight: 500; font-size: 11px; color: var(--color-text-secondary); text-align: left; padding: 6px 8px; border-bottom: 0.5px solid var(--color-border-tertiary); white-space: nowrap; }
+td { padding: 7px 8px; color: var(--color-text-primary); border-bottom: 0.5px solid var(--color-border-tertiary); white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 500; }
+.badge-high { background: #EAF3DE; color: #3B6D11; }
+.badge-medium { background: #FAEEDA; color: #854F0B; }
+.badge-low { background: #FCEBEB; color: #A32D2D; }
+@media (max-width: 560px) { .charts-row, .charts-row-3 { grid-template-columns: 1fr; } }
+</style>
+
+<div class="db">
+  <h2 class="sr-only">Pakistan Real Estate Market Dashboard — 20 properties across Karachi, Lahore, Islamabad, Peshawar</h2>
+
+  <div class="db-header">
+    <div>
+      <div class="db-title">Real Estate Market Dashboard</div>
+      <div class="db-sub">Pakistan — 20 properties · 2023–2024</div>
+    </div>
+    <div class="filters">
+      <select id="fCity" onchange="render()">
+        <option value="All">All cities</option>
+        <option value="Karachi">Karachi</option>
+        <option value="Lahore">Lahore</option>
+        <option value="Islamabad">Islamabad</option>
+        <option value="Peshawar">Peshawar</option>
+      </select>
+      <select id="fType" onchange="render()">
+        <option value="All">All types</option>
+        <option value="Apartment">Apartment</option>
+        <option value="House">House</option>
+        <option value="Commercial">Commercial</option>
+      </select>
+      <select id="fYear" onchange="render()">
+        <option value="All">All years</option>
+        <option value="2023">2023</option>
+        <option value="2024">2024</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="kpi-row" id="kpiRow"></div>
+
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="chart-title">Avg sale price by city (PKR M)</div>
+      <div class="legend" id="legCity"></div>
+      <div style="position:relative;height:200px;"><canvas id="c1" role="img" aria-label="Average sale price by city bar chart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Rental yield by property type (%)</div>
+      <div class="legend" id="legType"></div>
+      <div style="position:relative;height:200px;"><canvas id="c2" role="img" aria-label="Average rental yield by property type bar chart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="chart-title">Listing vs sale price trend</div>
+      <div class="legend">
+        <span><span class="leg-dot" style="background:#378ADD"></span>Listing</span>
+        <span><span class="leg-dot" style="background:#1D9E75"></span>Sale</span>
+      </div>
+      <div style="position:relative;height:200px;"><canvas id="c3" role="img" aria-label="Listing vs sale price line chart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Days on market distribution</div>
+      <div style="position:relative;height:200px;"><canvas id="c4" role="img" aria-label="Days on market bar chart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="charts-row-3">
+    <div class="chart-card">
+      <div class="chart-title">Property type mix</div>
+      <div class="legend" id="legPie"></div>
+      <div style="position:relative;height:160px;"><canvas id="c5" role="img" aria-label="Property type doughnut chart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Demand levels</div>
+      <div class="legend" id="legDemand"></div>
+      <div style="position:relative;height:160px;"><canvas id="c6" role="img" aria-label="Demand level distribution"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Economic index by city</div>
+      <div style="position:relative;height:160px;"><canvas id="c7" role="img" aria-label="Average economic index by city"></canvas></div>
+    </div>
+  </div>
+
+  <div class="table-card">
+    <div class="chart-title" style="margin-bottom:10px">Property listings</div>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th><th>City</th><th>Area</th><th>Type</th><th>Size (sqft)</th>
+          <th>Sale price (PKR)</th><th>Yield %</th><th>Days</th><th>Demand</th>
+        </tr>
+      </thead>
+      <tbody id="tBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const RAW = [
+  {PropertyID:"P001",City:"Karachi",Area:"DHA Phase 5",PropertyType:"Apartment",Bedrooms:2,Size_sqft:1200,ListingPrice:12000000,SalePrice:11500000,RentalYield:5.2,DaysOnMarket:45,Year:2023,Quarter:"Q1",Demand:"High",Supply:"Medium",EconomicIndex:72},
+  {PropertyID:"P002",City:"Karachi",Area:"Gulshan-e-Iqbal",PropertyType:"House",Bedrooms:4,Size_sqft:2500,ListingPrice:18000000,SalePrice:17500000,RentalYield:4.8,DaysOnMarket:60,Year:2023,Quarter:"Q1",Demand:"Medium",Supply:"High",EconomicIndex:68},
+  {PropertyID:"P003",City:"Lahore",Area:"DHA Phase 6",PropertyType:"House",Bedrooms:5,Size_sqft:3500,ListingPrice:25000000,SalePrice:24000000,RentalYield:4.5,DaysOnMarket:30,Year:2023,Quarter:"Q1",Demand:"High",Supply:"Low",EconomicIndex:75},
+  {PropertyID:"P004",City:"Islamabad",Area:"F-7",PropertyType:"Apartment",Bedrooms:3,Size_sqft:1800,ListingPrice:20000000,SalePrice:19500000,RentalYield:5.0,DaysOnMarket:25,Year:2023,Quarter:"Q1",Demand:"High",Supply:"Low",EconomicIndex:80},
+  {PropertyID:"P005",City:"Karachi",Area:"Clifton",PropertyType:"Apartment",Bedrooms:2,Size_sqft:1100,ListingPrice:15000000,SalePrice:14500000,RentalYield:5.8,DaysOnMarket:20,Year:2023,Quarter:"Q2",Demand:"High",Supply:"Low",EconomicIndex:78},
+  {PropertyID:"P006",City:"Lahore",Area:"Gulberg",PropertyType:"Commercial",Bedrooms:0,Size_sqft:5000,ListingPrice:50000000,SalePrice:48000000,RentalYield:6.0,DaysOnMarket:90,Year:2023,Quarter:"Q2",Demand:"Medium",Supply:"Medium",EconomicIndex:72},
+  {PropertyID:"P007",City:"Islamabad",Area:"G-11",PropertyType:"House",Bedrooms:4,Size_sqft:2800,ListingPrice:22000000,SalePrice:21000000,RentalYield:4.7,DaysOnMarket:35,Year:2023,Quarter:"Q2",Demand:"High",Supply:"Medium",EconomicIndex:77},
+  {PropertyID:"P008",City:"Peshawar",Area:"University Town",PropertyType:"House",Bedrooms:3,Size_sqft:2000,ListingPrice:14000000,SalePrice:13500000,RentalYield:5.5,DaysOnMarket:55,Year:2023,Quarter:"Q2",Demand:"Medium",Supply:"High",EconomicIndex:65},
+  {PropertyID:"P009",City:"Karachi",Area:"PECHS",PropertyType:"House",Bedrooms:4,Size_sqft:2200,ListingPrice:16000000,SalePrice:15500000,RentalYield:5.1,DaysOnMarket:40,Year:2023,Quarter:"Q3",Demand:"Medium",Supply:"Medium",EconomicIndex:70},
+  {PropertyID:"P010",City:"Lahore",Area:"Model Town",PropertyType:"House",Bedrooms:5,Size_sqft:3200,ListingPrice:28000000,SalePrice:27000000,RentalYield:4.9,DaysOnMarket:28,Year:2023,Quarter:"Q3",Demand:"High",Supply:"Low",EconomicIndex:76},
+  {PropertyID:"P011",City:"Islamabad",Area:"E-11",PropertyType:"Apartment",Bedrooms:2,Size_sqft:1400,ListingPrice:16000000,SalePrice:15800000,RentalYield:5.3,DaysOnMarket:22,Year:2023,Quarter:"Q3",Demand:"High",Supply:"Low",EconomicIndex:81},
+  {PropertyID:"P012",City:"Karachi",Area:"North Nazimabad",PropertyType:"Apartment",Bedrooms:2,Size_sqft:1050,ListingPrice:8000000,SalePrice:7800000,RentalYield:6.2,DaysOnMarket:50,Year:2023,Quarter:"Q3",Demand:"Medium",Supply:"High",EconomicIndex:63},
+  {PropertyID:"P013",City:"Lahore",Area:"Bahria Town",PropertyType:"House",Bedrooms:4,Size_sqft:2600,ListingPrice:20000000,SalePrice:19500000,RentalYield:5.0,DaysOnMarket:33,Year:2023,Quarter:"Q4",Demand:"High",Supply:"Medium",EconomicIndex:74},
+  {PropertyID:"P014",City:"Islamabad",Area:"DHA",PropertyType:"House",Bedrooms:5,Size_sqft:4000,ListingPrice:35000000,SalePrice:34000000,RentalYield:4.6,DaysOnMarket:18,Year:2023,Quarter:"Q4",Demand:"High",Supply:"Low",EconomicIndex:82},
+  {PropertyID:"P015",City:"Karachi",Area:"Malir",PropertyType:"House",Bedrooms:3,Size_sqft:1800,ListingPrice:10000000,SalePrice:9800000,RentalYield:5.8,DaysOnMarket:65,Year:2023,Quarter:"Q4",Demand:"Low",Supply:"High",EconomicIndex:60},
+  {PropertyID:"P016",City:"Lahore",Area:"Johar Town",PropertyType:"Apartment",Bedrooms:3,Size_sqft:1600,ListingPrice:13000000,SalePrice:12800000,RentalYield:5.4,DaysOnMarket:38,Year:2024,Quarter:"Q1",Demand:"Medium",Supply:"Medium",EconomicIndex:71},
+  {PropertyID:"P017",City:"Islamabad",Area:"B-17",PropertyType:"House",Bedrooms:4,Size_sqft:2500,ListingPrice:19000000,SalePrice:18500000,RentalYield:4.9,DaysOnMarket:42,Year:2024,Quarter:"Q1",Demand:"Medium",Supply:"High",EconomicIndex:73},
+  {PropertyID:"P018",City:"Karachi",Area:"DHA Phase 8",PropertyType:"House",Bedrooms:5,Size_sqft:3800,ListingPrice:32000000,SalePrice:31000000,RentalYield:4.7,DaysOnMarket:15,Year:2024,Quarter:"Q1",Demand:"High",Supply:"Low",EconomicIndex:79},
+  {PropertyID:"P019",City:"Lahore",Area:"Raiwind Road",PropertyType:"Commercial",Bedrooms:0,Size_sqft:8000,ListingPrice:45000000,SalePrice:43000000,RentalYield:6.5,DaysOnMarket:75,Year:2024,Quarter:"Q1",Demand:"Medium",Supply:"Medium",EconomicIndex:69},
+  {PropertyID:"P020",City:"Islamabad",Area:"F-10",PropertyType:"Apartment",Bedrooms:2,Size_sqft:1300,ListingPrice:17000000,SalePrice:16800000,RentalYield:5.1,DaysOnMarket:20,Year:2024,Quarter:"Q2",Demand:"High",Supply:"Low",EconomicIndex:83}
+];
+
+const CITY_COLORS = {Karachi:'#378ADD',Lahore:'#1D9E75',Islamabad:'#D85A30',Peshawar:'#BA7517'};
+const TYPE_COLORS = {Apartment:'#7F77DD',House:'#1D9E75',Commercial:'#D85A30'};
+const DEMAND_COLORS = {High:'#3B6D11',Medium:'#854F0B',Low:'#A32D2D'};
+let charts = {};
+
+function filtered() {
+  const c = document.getElementById('fCity').value;
+  const t = document.getElementById('fType').value;
+  const y = document.getElementById('fYear').value;
+  return RAW.filter(d =>
+    (c === 'All' || d.City === c) &&
+    (t === 'All' || d.PropertyType === t) &&
+    (y === 'All' || d.Year === parseInt(y))
+  );
+}
+
+function avg(arr) { return arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : 0; }
+function fmt(n) { return (n/1e6).toFixed(1); }
+function grp(data, key) {
+  const m = {};
+  data.forEach(d => { m[d[key]] = m[d[key]] || []; m[d[key]].push(d); });
+  return m;
+}
+
+function destroyChart(id) { if(charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+function render() {
+  const data = filtered();
+
+  // KPIs
+  const totalProps = data.length;
+  const avgSale = avg(data.map(d=>d.SalePrice));
+  const avgYield = avg(data.map(d=>d.RentalYield));
+  const avgDays = avg(data.map(d=>d.DaysOnMarket));
+  const avgDisc = avg(data.map(d=>((d.ListingPrice-d.SalePrice)/d.ListingPrice*100)));
+  document.getElementById('kpiRow').innerHTML = `
+    <div class="kpi"><div class="kpi-label">Properties</div><div class="kpi-val">${totalProps}</div></div>
+    <div class="kpi"><div class="kpi-label">Avg sale price</div><div class="kpi-val">PKR ${fmt(avgSale)}M</div></div>
+    <div class="kpi"><div class="kpi-label">Avg rental yield</div><div class="kpi-val">${avgYield.toFixed(1)}%</div></div>
+    <div class="kpi"><div class="kpi-label">Avg days on market</div><div class="kpi-val">${Math.round(avgDays)}</div></div>
+    <div class="kpi"><div class="kpi-label">Avg price discount</div><div class="kpi-val">${avgDisc.toFixed(1)}%</div></div>
+  `;
+
+  // Chart 1: avg sale price by city
+  const cityGrp = grp(data, 'City');
+  const cities = Object.keys(cityGrp);
+  const cityPrices = cities.map(c => parseFloat(fmt(avg(cityGrp[c].map(d=>d.SalePrice)))));
+  document.getElementById('legCity').innerHTML = cities.map(c=>`<span><span class="leg-dot" style="background:${CITY_COLORS[c]||'#888'}"></span>${c}</span>`).join('');
+  destroyChart('c1');
+  charts['c1'] = new Chart(document.getElementById('c1'), {
+    type:'bar',
+    data:{ labels:cities, datasets:[{ data:cityPrices, backgroundColor:cities.map(c=>CITY_COLORS[c]||'#888'), borderRadius:4, borderSkipped:false }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} }, scales:{ y:{ticks:{callback:v=>v+'M'}, grid:{color:'rgba(128,128,128,0.1)'}}, x:{grid:{display:false}} } }
+  });
+
+  // Chart 2: rental yield by type
+  const typeGrp = grp(data, 'PropertyType');
+  const types = Object.keys(typeGrp);
+  const typeYields = types.map(t => parseFloat(avg(typeGrp[t].map(d=>d.RentalYield)).toFixed(2)));
+  document.getElementById('legType').innerHTML = types.map(t=>`<span><span class="leg-dot" style="background:${TYPE_COLORS[t]||'#888'}"></span>${t}</span>`).join('');
+  destroyChart('c2');
+  charts['c2'] = new Chart(document.getElementById('c2'), {
+    type:'bar',
+    data:{ labels:types, datasets:[{ data:typeYields, backgroundColor:types.map(t=>TYPE_COLORS[t]||'#888'), borderRadius:4, borderSkipped:false }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} }, scales:{ y:{ticks:{callback:v=>v+'%'}, grid:{color:'rgba(128,128,128,0.1)'}}, x:{grid:{display:false}} } }
+  });
+
+  // Chart 3: listing vs sale price per property (use PropertyID labels)
+  const ids = data.map(d=>d.PropertyID);
+  destroyChart('c3');
+  charts['c3'] = new Chart(document.getElementById('c3'), {
+    type:'line',
+    data:{ labels:ids, datasets:[
+      { label:'Listing', data:data.map(d=>d.ListingPrice/1e6), borderColor:'#378ADD', backgroundColor:'rgba(55,138,221,0.1)', tension:0.3, pointRadius:2, fill:false },
+      { label:'Sale', data:data.map(d=>d.SalePrice/1e6), borderColor:'#1D9E75', backgroundColor:'rgba(29,158,117,0.1)', tension:0.3, pointRadius:2, fill:false }
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} }, scales:{ y:{ticks:{callback:v=>v+'M'}, grid:{color:'rgba(128,128,128,0.1)'}}, x:{ticks:{autoSkip:true, maxRotation:0, font:{size:10}}, grid:{display:false}} } }
+  });
+
+  // Chart 4: days on market per property
+  destroyChart('c4');
+  charts['c4'] = new Chart(document.getElementById('c4'), {
+    type:'bar',
+    data:{ labels:ids, datasets:[{ data:data.map(d=>d.DaysOnMarket), backgroundColor:'#7F77DD', borderRadius:3, borderSkipped:false }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} }, scales:{ y:{grid:{color:'rgba(128,128,128,0.1)'}}, x:{ticks:{autoSkip:true, maxRotation:0, font:{size:9}}, grid:{display:false}} } }
+  });
+
+  // Chart 5: property type donut
+  const typeCount = {};
+  data.forEach(d=>{ typeCount[d.PropertyType]=(typeCount[d.PropertyType]||0)+1; });
+  const tKeys = Object.keys(typeCount);
+  document.getElementById('legPie').innerHTML = tKeys.map(t=>`<span><span class="leg-dot" style="background:${TYPE_COLORS[t]||'#888'}"></span>${t} (${typeCount[t]})</span>`).join('');
+  destroyChart('c5');
+  charts['c5'] = new Chart(document.getElementById('c5'), {
+    type:'doughnut',
+    data:{ labels:tKeys, datasets:[{ data:tKeys.map(t=>typeCount[t]), backgroundColor:tKeys.map(t=>TYPE_COLORS[t]||'#888'), borderWidth:0 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} }, cutout:'60%' }
+  });
+
+  // Chart 6: demand levels
+  const demandCount = {};
+  data.forEach(d=>{ demandCount[d.Demand]=(demandCount[d.Demand]||0)+1; });
+  const dKeys = ['High','Medium','Low'].filter(k=>demandCount[k]);
+  document.getElementById('legDemand').innerHTML = dKeys.map(k=>`<span><span class="leg-dot" style="background:${DEMAND_COLORS[k]}"></span>${k} (${demandCount[k]||0})</span>`).join('');
+  destroyChart('c6');
+  charts['c6'] = new Chart(document.getElementById('c6'), {
+    type:'doughnut',
+    data:{ labels:dKeys, datasets:[{ data:dKeys.map(k=>demandCount[k]||0), backgroundColor:dKeys.map(k=>DEMAND_COLORS[k]), borderWidth:0 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} }, cutout:'60%' }
+  });
+
+  // Chart 7: economic index by city
+  const eciByCity = {};
+  data.forEach(d=>{ eciByCity[d.City]=eciByCity[d.City]||[]; eciByCity[d.City].push(d.EconomicIndex); });
+  const eCities = Object.keys(eciByCity);
+  destroyChart('c7');
+  charts['c7'] = new Chart(document.getElementById('c7'), {
+    type:'bar',
+    data:{ labels:eCities, datasets:[{ data:eCities.map(c=>Math.round(avg(eciByCity[c]))), backgroundColor:eCities.map(c=>CITY_COLORS[c]||'#888'), borderRadius:4, borderSkipped:false }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{display:false} }, scales:{ y:{min:0,max:100, grid:{color:'rgba(128,128,128,0.1)'}}, x:{grid:{display:false}} } }
+  });
+
+  // Table
+  const demBadge = d => `<span class="badge badge-${d.toLowerCase()}">${d}</span>`;
+  document.getElementById('tBody').innerHTML = data.map(d=>`
+    <tr>
+      <td>${d.PropertyID}</td>
+      <td>${d.City}</td>
+      <td>${d.Area}</td>
+      <td>${d.PropertyType}</td>
+      <td>${d.Size_sqft.toLocaleString()}</td>
+      <td>PKR ${(d.SalePrice/1e6).toFixed(1)}M</td>
+      <td>${d.RentalYield}%</td>
+      <td>${d.DaysOnMarket}</td>
+      <td>${demBadge(d.Demand)}</td>
+    </tr>
+  `).join('');
+}
+
+render();
+</script>
